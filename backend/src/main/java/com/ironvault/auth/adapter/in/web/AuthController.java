@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -47,9 +48,11 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<Map<String, String>> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<Map<String, String>> register(@Valid @RequestBody RegisterRequest request,
+                                                        Authentication authentication) {
 
-        UUID userId = registerUserUseCase.execute(request.getEmail(), request.getPassword(), request.getRole(), request.getSource());
+        UUID userId = registerUserUseCase.execute(
+                request.getEmail(), request.getPassword(), request.getRole(), isAdmin(authentication));
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("userId", userId.toString()));
     }
 
@@ -140,6 +143,11 @@ public class AuthController {
             </body>
             </html>
             """);
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 
     private String getClientIp(HttpServletRequest request) {

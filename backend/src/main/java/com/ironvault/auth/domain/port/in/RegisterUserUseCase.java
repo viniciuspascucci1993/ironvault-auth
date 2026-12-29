@@ -6,5 +6,5 @@ import java.util.UUID;
 
 public interface RegisterUserUseCase {
 
-    UUID execute(String email, String password, Role role, String source);
+    UUID execute(String email, String password, Role role, boolean registeredByAdmin);
 }

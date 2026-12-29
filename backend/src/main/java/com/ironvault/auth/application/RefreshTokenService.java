@@ -43,6 +43,11 @@ public class RefreshTokenService implements RefreshTokenUseCase {
         var user = userRepositoryPort.findById(token.getUserId())
                         .orElseThrow(InvalidCredentialsException::new);
 
+        if (!user.isActive()) {
+            log.warn("Refresh denied for inactive user userId={}", user.getId());
+            throw new InvalidCredentialsException();
+        }
+
         String newAccessToken = jwtTokenProvider.generateToken(user, null, null);
 
         log.info("Token refreshed for userId={}", user.getId());

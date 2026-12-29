@@ -33,7 +33,7 @@ public class RegisterUserService implements RegisterUserUseCase {
 
     @Override
     @Transactional
-    public UUID execute(String email, String password, Role role, String source) {
+    public UUID execute(String email, String password, Role role, boolean registeredByAdmin) {
 
         if (role == Role.ADMIN) {
             throw new IllegalArgumentException("ADMIN users cannot be registered via API");
@@ -48,7 +48,8 @@ public class RegisterUserService implements RegisterUserUseCase {
         User user = User.create(email, passwordEncoder.encode(password), role);
         user.setEmailConfirmed(true);
 
-        if ("landing".equals(source)) {
+        // Só entra ativo quem é cadastrado por um ADMIN autenticado; os demais aguardam aprovação
+        if (!registeredByAdmin) {
             user.setApprovalStatus(ApprovalStatus.PENDING);
             user.setActive(false);
         }
