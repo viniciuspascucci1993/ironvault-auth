@@ -102,7 +102,8 @@ public class LoginService implements LoginUseCase {
             throw e;
         } catch (UserNotFoundException e) {
             loginLogRepositoryPort.save(email, ip, userAgent, false, "User não Encontrado", Instant.now());
-            throw e;
+            // Mesma resposta de senha errada, para não revelar quais e-mails têm conta
+            throw new InvalidCredentialsException();
         } catch (InvalidCredentialsException e) {
             loginLogRepositoryPort.save(email, ip, userAgent, false, "Credenciais Inválidas", Instant.now());
             throw e;

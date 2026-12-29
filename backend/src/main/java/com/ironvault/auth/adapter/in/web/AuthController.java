@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.HtmlUtils;
 
 import java.util.Map;
 import java.util.UUID;
@@ -106,7 +107,7 @@ public class AuthController {
                 <h1 style="color: #1a1a2e;">🔑 Redefinir senha</h1>
                 <form method="POST" action="/api/auth/reset-password-form">
                     <input type="hidden" name="token" value="%s"/>
-                    <input type="password" name="newPassword" placeholder="Nova senha"
+                    <input type="password" name="newPassword" placeholder="Nova senha" minlength="8" required
                            style="padding: 10px; margin: 10px; border-radius: 5px; border: 1px solid #ccc;"/><br/>
                     <button type="submit"
                             style="background: #4f46e5; color: white; padding: 12px 30px; border: none; border-radius: 8px; cursor: pointer;">
@@ -115,7 +116,7 @@ public class AuthController {
                 </form>
             </body>
             </html>
-            """.formatted(token));
+            """.formatted(HtmlUtils.htmlEscape(token)));
     }
 
     @PostMapping("/change-password")
@@ -134,6 +135,17 @@ public class AuthController {
     public ResponseEntity<String> processResetPassword(
             @RequestParam String token,
             @RequestParam String newPassword) {
+        if (newPassword.length() < 8) {
+            return ResponseEntity.badRequest().contentType(MediaType.TEXT_HTML).body("""
+                <html>
+                <body style="font-family: Arial; text-align: center; padding: 50px;">
+                    <h1 style="color: #dc3545;">Senha muito curta</h1>
+                    <p style="color: #555;">Volte e escolha uma senha com pelo menos 8 caracteres.</p>
+                </body>
+                </html>
+                """);
+        }
+
         resetPasswordUseCase.execute(token, newPassword);
         return ResponseEntity.ok("""
             <html>
