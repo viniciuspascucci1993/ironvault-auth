@@ -2,6 +2,7 @@ package com.ironvault.auth.application;
 
 import com.ironvault.auth.domain.exception.InvalidCredentialsException;
 import com.ironvault.auth.domain.port.in.ChangePasswordUseCase;
+import com.ironvault.auth.domain.port.out.RefreshTokenRepositoryPort;
 import com.ironvault.auth.domain.port.out.UserRepositoryPort;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
@@ -16,11 +17,14 @@ public class ChangePasswordService implements ChangePasswordUseCase {
 
     private final UserRepositoryPort userRepositoryPort;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenRepositoryPort refreshTokenRepositoryPort;
 
     public ChangePasswordService(UserRepositoryPort userRepositoryPort,
-                                 PasswordEncoder passwordEncoder) {
+                                 PasswordEncoder passwordEncoder,
+                                 RefreshTokenRepositoryPort refreshTokenRepositoryPort) {
         this.userRepositoryPort = userRepositoryPort;
         this.passwordEncoder = passwordEncoder;
+        this.refreshTokenRepositoryPort = refreshTokenRepositoryPort;
     }
 
     @Override
@@ -36,6 +40,7 @@ public class ChangePasswordService implements ChangePasswordUseCase {
 
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepositoryPort.save(user);
+        refreshTokenRepositoryPort.revokeAllByUserId(userId);
 
         log.info("Password changed successfully userId={}", userId);
     }

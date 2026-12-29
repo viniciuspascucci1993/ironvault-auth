@@ -3,6 +3,7 @@ package com.ironvault.auth.application;
 import com.ironvault.auth.domain.exception.InvalidCredentialsException;
 import com.ironvault.auth.domain.port.in.ResetPasswordUseCase;
 import com.ironvault.auth.domain.port.out.PasswordResetTokenRepositoryPort;
+import com.ironvault.auth.domain.port.out.RefreshTokenRepositoryPort;
 import com.ironvault.auth.domain.port.out.UserRepositoryPort;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,13 +17,16 @@ public class ResetPasswordService implements ResetPasswordUseCase {
     private final PasswordResetTokenRepositoryPort tokenRepositoryPort;
     private final UserRepositoryPort userRepositoryPort;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenRepositoryPort refreshTokenRepositoryPort;
 
     public ResetPasswordService(PasswordResetTokenRepositoryPort tokenRepositoryPort,
                                 UserRepositoryPort userRepositoryPort,
-                                PasswordEncoder passwordEncoder) {
+                                PasswordEncoder passwordEncoder,
+                                RefreshTokenRepositoryPort refreshTokenRepositoryPort) {
         this.tokenRepositoryPort = tokenRepositoryPort;
         this.userRepositoryPort = userRepositoryPort;
         this.passwordEncoder = passwordEncoder;
+        this.refreshTokenRepositoryPort = refreshTokenRepositoryPort;
     }
 
     @Override
@@ -47,6 +51,8 @@ public class ResetPasswordService implements ResetPasswordUseCase {
 
         resetToken.setUsed(true);
         tokenRepositoryPort.save(resetToken);
+
+        refreshTokenRepositoryPort.revokeAllByUserId(user.getId());
 
         log.info("Password reset successful userId={}", user.getId());
     }
