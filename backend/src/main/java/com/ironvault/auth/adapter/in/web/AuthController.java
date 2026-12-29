@@ -165,7 +165,9 @@ public class AuthController {
     private String getClientIp(HttpServletRequest request) {
         String xForwardedFor = request.getHeader("X-Forwarded-For");
         if (xForwardedFor != null && !xForwardedFor.isEmpty()) {
-            return xForwardedFor.split(",")[0].trim();
+            // O último valor é o do proxy mais próximo; os anteriores podem ser forjados pelo cliente
+            String[] ips = xForwardedFor.split(",");
+            return ips[ips.length - 1].trim();
         }
         return request.getRemoteAddr();
     }
