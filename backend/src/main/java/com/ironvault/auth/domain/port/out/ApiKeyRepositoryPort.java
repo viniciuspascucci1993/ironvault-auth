@@ -5,7 +5,7 @@ import java.util.UUID;
 
 public interface ApiKeyRepositoryPort {
     void save(UUID userId, String key);
-    Optional<String> findActiveKeyByUserId(UUID userId);
+    Optional<String> findMaskedKeyByUserId(UUID userId);
     void revoke(UUID userId);
-    boolean isValidKey(String key);
+    Optional<UUID> findOwnerByKey(String key);
 }

@@ -1,7 +1,9 @@
 package com.ironvault.auth.application;
 
+import com.ironvault.auth.domain.exception.UserNotFoundException;
 import com.ironvault.auth.domain.port.in.GenerateApiKeyUseCase;
 import com.ironvault.auth.domain.port.out.ApiKeyRepositoryPort;
+import com.ironvault.auth.domain.port.out.UserRepositoryPort;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,15 +17,22 @@ import java.util.UUID;
 public class GenerateApiKeyService implements GenerateApiKeyUseCase {
 
     private final ApiKeyRepositoryPort apiKeyRepositoryPort;
+    private final UserRepositoryPort userRepositoryPort;
 
-    public GenerateApiKeyService(ApiKeyRepositoryPort apiKeyRepositoryPort) {
+    public GenerateApiKeyService(ApiKeyRepositoryPort apiKeyRepositoryPort, UserRepositoryPort userRepositoryPort) {
         this.apiKeyRepositoryPort = apiKeyRepositoryPort;
+        this.userRepositoryPort = userRepositoryPort;
     }
 
     @Override
     @Transactional
     public String execute(UUID userId) {
 
+        var user = userRepositoryPort.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId.toString()));
+        if (user.getMerchantId() == null) {
+            throw new IllegalArgumentException("Apenas lojas com perfil completo podem gerar API Key");
+        }
         // Revoga a key anterior caso exista
         apiKeyRepositoryPort.revoke(userId);
 

@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 import java.util.UUID;
 
+import static java.util.List.of;
+
 @RestController
 @RequestMapping("/api/keys")
 public class ApiKeyController {
@@ -59,14 +61,15 @@ public class ApiKeyController {
     @GetMapping("/validate")
     public ResponseEntity<Map<String, Object>> validate(
             @RequestHeader("X-Internal-Key") String internalKey,
-            @RequestParam("key") String apiKey
+            @RequestHeader("X-API-Key") String apiKey
     ) {
         if (!internalApiKey.equals(internalKey)) {
             return ResponseEntity.status(401).body(Map.of("valid", false, "message", "Unauthorized"));
         }
 
-        boolean valid = validateApiKeyUseCase.execute(apiKey);
-        return ResponseEntity.ok(Map.of("valid", valid));
+        return validateApiKeyUseCase.execute(apiKey)
+                .map(merchantId -> ResponseEntity.ok(Map.<String, Object>of("valid", true, "merchantId", merchantId)))
+                .orElse(ResponseEntity.ok(Map.of("valid", false)));
     }
 
     @DeleteMapping("/revoke")

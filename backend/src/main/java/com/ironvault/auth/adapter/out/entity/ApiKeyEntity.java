@@ -22,8 +22,12 @@ public class ApiKeyEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
+    // Hash da chave: a chave em si nunca é gravada
     @Column(nullable = false, unique = true)
     private String key;
+
+    @Column(name = "last_chars", length = 4)
+    private String lastChars;
 
     @Column(nullable = false)
     private boolean active;
