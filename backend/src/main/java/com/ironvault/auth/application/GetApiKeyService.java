@@ -18,6 +18,6 @@ public class GetApiKeyService implements GetApiKeyUseCase {
 
     @Override
     public Optional<String> execute(UUID userId) {
-        return apiKeyRepositoryPort.findActiveKeyByUserId(userId);
+        return apiKeyRepositoryPort.findMaskedKeyByUserId(userId);
     }
 }

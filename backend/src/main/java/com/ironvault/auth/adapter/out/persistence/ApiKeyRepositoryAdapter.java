@@ -4,7 +4,11 @@ import com.ironvault.auth.adapter.out.entity.ApiKeyEntity;
 import com.ironvault.auth.domain.port.out.ApiKeyRepositoryPort;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
+import java.util.HexFormat;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,16 +26,17 @@ public class ApiKeyRepositoryAdapter implements ApiKeyRepositoryPort {
         ApiKeyEntity entity = new ApiKeyEntity();
 
         entity.setUserId(userId);
-        entity.setKey(key);
+        entity.setKey(hash(key));
+        entity.setLastChars(key.substring(key.length() - 4));
         entity.setActive(true);
         entity.setCreatedAt(Instant.now());
         jpaRepository.save(entity);
     }
 
     @Override
-    public Optional<String> findActiveKeyByUserId(UUID userId) {
+    public Optional<String> findMaskedKeyByUserId(UUID userId) {
         return jpaRepository.findByUserIdAndActiveTrue(userId)
-                .map(ApiKeyEntity::getKey);
+                .map(entity -> "iv_live_••••" + (entity.getLastChars() == null ? "" : entity.getLastChars()));
     }
 
     @Override
@@ -45,7 +50,18 @@ public class ApiKeyRepositoryAdapter implements ApiKeyRepositoryPort {
     }
 
     @Override
-    public boolean isValidKey(String key) {
-        return jpaRepository.findByKeyAndActiveTrue(key).isPresent();
+    public Optional<UUID> findOwnerByKey(String key) {
+        return jpaRepository.findByKeyAndActiveTrue(hash(key))
+                .map(ApiKeyEntity::getUserId);
+    }
+
+    // SHA-256 basta aqui: a chave tem 32 bytes aleatórios, não dá para adivinhar como uma senha
+    private String hash(String key) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 indisponível", ex);
+        }
     }
 }
